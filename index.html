@@ -252,7 +252,12 @@
 
             <div id="companions-block" hidden>
               <p class="sub-label">攜伴人數（不含自己）</p>
-              <div class="chips" role="group" aria-label="攜伴人數" id="companions-chips"></div>
+              <div class="stepper">
+                <button type="button" class="step-btn" id="companions-minus" aria-label="減少攜伴人數">−</button>
+                <input class="field" id="input-companions" aria-label="攜伴人數" inputmode="numeric" value="0" />
+                <button type="button" class="step-btn" id="companions-plus" aria-label="增加攜伴人數">＋</button>
+                <span class="unit">位</span>
+              </div>
             </div>
 
             <div id="guest-count-block" hidden>
@@ -393,7 +398,6 @@
         { value: "不克出席", label: "🥺 不克出席", color: "#D9D2C8" },
         { value: "還不確定", label: "🤔 還不確定", color: "#FFD93D" }
       ];
-      var COMPANIONS = ["0", "1", "2", "3+"];
       var DIETARY = ["葷", "素", "不吃牛", "不吃海鮮", "其他"];
       var TRANSPORT = [
         { value: "自行前往", label: "🚗 自行前往" },
@@ -454,11 +458,6 @@
         makeChips("attendance-chips", ATTENDANCE, "#FF8FB1",
           function (v) { return form.attendance === v; },
           function (v) { form.attendance = v; clearError("attendance"); renderChips(); renderConditional(); });
-        makeChips("companions-chips",
-          COMPANIONS.map(function (n) { return { value: n, label: n === "0" ? "自己來" : n + " 位" }; }),
-          "#FFD93D",
-          function (v) { return form.companions === v; },
-          function (v) { form.companions = v; renderChips(); });
         makeChips("dietary-chips", DIETARY, "#7FD8BE",
           function (v) { return form.dietary.indexOf(v) >= 0; },
           function (v) {
@@ -523,6 +522,7 @@
         form.company = $("input-company").value.trim();
         form.phone = $("input-phone").value.trim();
         form.guestCount = $("input-guest-count").value;
+        form.companions = $("input-companions").value;
         form.sponsorAmount = $("input-sponsor-amount").value;
         form.sponsorItem = $("input-sponsor-item").value.trim();
         form.guestNames = $("input-guest-names").value.trim();
@@ -538,6 +538,7 @@
         $("input-company").value = form.company;
         $("input-phone").value = form.phone;
         $("input-guest-count").value = form.guestCount;
+        $("input-companions").value = form.companions;
         $("input-sponsor-amount").value = form.sponsorAmount;
         $("input-sponsor-item").value = form.sponsorItem;
         $("input-guest-names").value = form.guestNames;
@@ -589,7 +590,7 @@
           ["是否出席", row.attendance]
         ];
         if (row.attendance === "出席")
-          staffLines.push(["攜伴人數", row.companions === "0" ? "自己來" : row.companions + " 位"]);
+          staffLines.push(["攜伴人數", row.companions === 0 ? "自己來" : row.companions + " 位"]);
         staffLines.push(["飲食需求", dietaryText]);
         staffLines.push(["交通方式", row.transport || "未填"]);
         if (row.wish) staffLines.push(["獎品 / 節目許願", row.wish]);
@@ -642,6 +643,15 @@
       $("guest-plus").addEventListener("click", function () {
         var n = Math.min(50, (Number($("input-guest-count").value) || 0) + 1);
         $("input-guest-count").value = String(n);
+      });
+      $("companions-minus").addEventListener("click", function () {
+        $("input-companions").value = String(Math.max(0, (Number($("input-companions").value) || 0) - 1));
+      });
+      $("companions-plus").addEventListener("click", function () {
+        $("input-companions").value = String(Math.min(20, (Number($("input-companions").value) || 0) + 1));
+      });
+      $("input-companions").addEventListener("input", function (e) {
+        e.target.value = e.target.value.replace(/[^0-9]/g, "");
       });
       $("input-guest-count").addEventListener("input", function (e) {
         e.target.value = e.target.value.replace(/[^0-9]/g, "");
@@ -705,7 +715,7 @@
           department: guest ? "" : form.department,
           location: guest ? "" : form.location,
           attendance: form.attendance,
-          companions: form.attendance === "出席" ? form.companions : "0",
+          companions: !guest && form.attendance === "出席" ? Number(form.companions) || 0 : 0,
           dietary: form.dietary.slice(),
           dietaryOther: form.dietary.indexOf("其他") >= 0 ? form.dietaryOther : "",
           transport: guest ? "" : form.transport,
@@ -747,6 +757,7 @@
         if (!submitted) return;
         form = Object.assign({}, submitted, {
           guestCount: String(Math.max(1, submitted.guestCount)),
+          companions: String(submitted.companions),
           dietary: submitted.dietary.slice()
         });
         writeInputs();
